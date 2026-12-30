@@ -17,13 +17,31 @@
     -webkit-tap-highlight-color: transparent;
   }
   #view { right: auto; left: 12px; }
+  #new { transition: opacity .4s; }
+  #new.off { opacity: 0; pointer-events: none; }
+  #end {
+    position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 12px;
+    padding: 34px 16px max(18px, env(safe-area-inset-bottom));
+    background: linear-gradient(rgba(214, 202, 176, 0), rgba(214, 202, 176, 0.85) 60%);
+    opacity: 0; pointer-events: none; transition: opacity .5s;
+  }
+  #end.on { opacity: 1; }
+  #end button {
+    font: italic 17px/1 Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+    color: rgba(30, 27, 24, 0.82); background: rgba(236, 228, 208, 0.55);
+    border: 1px solid rgba(30, 27, 24, 0.28); border-radius: 3px; padding: 13px 20px; min-width: 122px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #end.on button { pointer-events: auto; }
+  #end button:active { background: rgba(30, 27, 24, 0.12); }
 </style>
 </head>
 <body>
 <div id="wrap">
   <canvas id="c"></canvas>
   <button id="view">view</button>
-  <button id="new">new mountain</button>
+  <button id="new">next canvas</button>
+  <div id="end"><button id="replay">replay</button><button id="next">next canvas</button></div>
 </div>
 <script type="module" src="js/main.js"></script>
 </body>

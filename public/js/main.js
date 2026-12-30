@@ -5,7 +5,7 @@ import { makeAudio } from './audio.js';
 import { makePose, updatePose, drawRider, RIDER_SCALE } from './rider.js';
 
 const TIME_SCALE = 1;
-const BUILD = 'b26';
+const BUILD = 'b27';
 let lastHand = null;
 const SIM_DT = 1 / 120;
 const CAMS = [
@@ -186,13 +186,32 @@ document.getElementById('view').addEventListener('click', () => {
   build();
 });
 
-document.getElementById('new').addEventListener('click', () => {
+const endBar = document.getElementById('end'), newBtn = document.getElementById('new');
+let endShown = false;
+
+// show the same line being ridden again
+function replay() {
+  if (!run || state !== 'done') return;
+  audio.init();
+  curTrack.ctx.clearRect(0, 0, W, H); // the track is laid down afresh
+  particles = []; lastTrack = null; lastHand = null; result = null;
+  for (const t of terrain.trees) t.shake = 0;
+  pose = makePose();
+  run = createRun(terrain, run.path, view.inFrame);
+  renderStroke(true); strokeAlpha = 0.6;
+  state = 'ready'; readyT = 0; acc = 0;
+}
+document.getElementById('replay').addEventListener('click', replay);
+
+function nextCanvas() {
   audio.init();
   const was = sceneOf(seed);
   seed = 1 + Math.floor(Math.random() * 99999);
   while (sceneOf(seed) === was) seed++; // always a different kind of place
   build();
-});
+}
+newBtn.addEventListener('click', nextCanvas);
+document.getElementById('next').addEventListener('click', nextCanvas);
 
 // ---------- the ride
 
@@ -396,28 +415,7 @@ function handleEvents(ev, s) {
       burst(t.x, t.y - t.h * 0.45, 0.5, 0, 0.6);
       splat(p[0], p[1], PR * 4);
     } else if (e.type === 'end') {
-      const st = s.stats;
-      const ground = st.clean + st.slash || 1;
-      let score = 100 - 12 * st.hops - 12 * st.trees - (e.reason === 'bogged' ? 30 : 0);
-      score = Math.max(0, Math.round(score));
-      let word;
-      if (e.reason === 'bogged') word = 'bogged';
-      else if (st.dist < 7) word = 'brief';
-      else if (score >= 92) word = st.slashes >= 3 ? 'surf' : 'silk';
-      else if (score >= 76) word = 'flow';
-      else if (score >= 62) word = 'loose';
-      else if (score >= 40) word = 'scrappy';
-      else word = 'wallow';
-      result = {
-        word,
-        line: `${score}% flow  ·  ${Math.round(st.dist)} m  ·  ${Math.round(st.top * 3.6)} km/h`,
-        detail: [
-          st.slashes ? `${st.slashes} slash${st.slashes > 1 ? 'es' : ''}` : '',
-          st.hops ? `${st.hops} jump turn${st.hops > 1 ? 's' : ''}` : '',
-          st.drops ? `${st.drops} air${st.drops > 1 ? 's' : ''}` : '',
-          st.trees ? `${st.trees} tree${st.trees > 1 ? 's' : ''}` : '',
-        ].filter(Boolean).join('  ·  '),
-      };
+      result = { reason: e.reason, stats: s.stats };
       state = 'done'; doneT = 0;
       if (e.reason === 'bogged') { audio.whoomph(0.3); burst(p[0], p[1], 0.1); }
     }
@@ -577,27 +575,9 @@ function frame(now) {
     text('draw a line down the slope', W / 2, H - 64 * PR, 17, 0.75 * hintAlpha);
     text('one stroke, then let go', W / 2, H - 42 * PR, 13, 0.5 * hintAlpha);
   }
-  if (state === 'done' && result) {
-    const a = Math.min(1, Math.max(0, (doneT - 0.5) / 0.5));
-    if (a > 0) {
-      // a wash of bare paper under the words so they stay readable over trees
-      const gr = ctx.createLinearGradient(0, H - 135 * PR, 0, H - 95 * PR);
-      gr.addColorStop(0, 'rgba(214,202,176,0)'); gr.addColorStop(1, `rgba(214,202,176,${0.82 * a})`);
-      ctx.fillStyle = gr; ctx.fillRect(0, H - 135 * PR, W, 135 * PR);
-      const sz = 62 * PR, cx = W - 52 * PR, cy = H - 92 * PR;
-      ctx.save();
-      ctx.translate(cx, cy); ctx.rotate(-0.07);
-      ctx.globalAlpha = 0.88 * a; ctx.fillStyle = RED_CSS;
-      ctx.beginPath(); ctx.roundRect(-sz / 2, -sz / 2, sz, sz, 5 * PR); ctx.fill();
-      ctx.textBaseline = 'middle';
-      text(result.word, 0, 0, result.word.length > 5 ? 13 : 17, a, 'center', WHITE_CSS, 'italic bold');
-      ctx.textBaseline = 'alphabetic';
-      ctx.restore();
-      text(result.line, 18 * PR, H - 84 * PR, 14, 0.8 * a, 'left');
-      if (result.detail) text(result.detail, 18 * PR, H - 64 * PR, 12, 0.55 * a, 'left');
-      text('draw again', 18 * PR, H - 36 * PR, 12, 0.45 * a, 'left');
-    }
-  }
+  // when the run is over, the choices appear along the bottom; drawing a new line is always open
+  const showEnd = state === 'done' && doneT > 0.6;
+  if (showEnd !== endShown) { endShown = showEnd; endBar.classList.toggle('on', showEnd); newBtn.classList.toggle('off', showEnd); }
   requestAnimationFrame(frame);
 }
 
