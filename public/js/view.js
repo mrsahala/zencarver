@@ -14,7 +14,9 @@ const sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t 
 // cam = { pitch, yaw } in degrees: pitch is how far the camera looks down, yaw how far it
 // stands off to the side of the fall line (on the terrain's hero side).
 export function makeView(terrain, W, H, PR, cam) {
-  const S = W / WORLD_W; // device px per metre
+  // device px per metre: a phone-shaped picture shows WORLD_W metres across; a wider window keeps
+  // that scale (set by its height) and simply shows more of the mountain to either side
+  const S = Math.min(W, H * 0.6) / WORLD_W;
   const th = (cam.pitch * Math.PI) / 180, ps = (cam.yaw * Math.PI) / 180, cs = terrain.side;
   const sinT = Math.sin(th), cosT = Math.cos(th);
   const ux = Math.cos(ps), uy = -cs * Math.sin(ps);  // screen-right on the ground

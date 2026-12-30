@@ -16,6 +16,21 @@ Keep tuning the rider's body shapes. It is hard to tweak and evaluate in the gam
 - define benchmark movement patterns (lines) and tune key frames against them;
 - add a "studio" mode where those benchmarks can be viewed.
 
+Status: the studio is at `/studio` (11 benchmark lines, slow motion, scrubbing, key frames,
+an "under snow" view). The rider is now built from eight key poses (`POSES` in `rider.js`)
+that the game blends, and the studio has an editor for them (drag handles in side, behind,
+top and turnable views; fixed limb lengths; saved in the browser; export/import).
+Still to do: tune the poses, agree the benchmark set, bake exported poses in as defaults,
+add joint-angle limits beyond the basic ones, more key poses if needed (e.g. edge change).
+
+## Rider configuration
+A rider config where the rider can be changed:
+- stance: regular or goofy (done: a setting in the studio, saved in the browser, used by the game),
+  and stance angles;
+- direction;
+- some body dimensions (male / female);
+- eventually clothing.
+
 ## Snowfall
 The falling snow is a bit boring. Make it more dynamic and realistic:
 different sized flakes, wind.

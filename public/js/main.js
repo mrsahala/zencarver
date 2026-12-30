@@ -2,10 +2,10 @@ import { makeTerrain, sceneOf } from './terrain.js';
 import { makeView, INK_CSS, WHITE_CSS, RED_CSS } from './view.js';
 import { buildPath, createRun, DS } from './sim.js';
 import { makeAudio } from './audio.js';
-import { makePose, updatePose, drawRider, RIDER_SCALE } from './rider.js';
+import { makePose, updatePose, drawRider, RIDER_SCALE, customPoses } from './rider.js';
 
 const TIME_SCALE = 1;
-const BUILD = 'b27';
+const BUILD = 'b35' + (customPoses ? ' · your poses' : '');
 let lastHand = null;
 const SIM_DT = 1 / 120;
 const CAMS = [
@@ -43,8 +43,8 @@ let result = null;
 
 function resize() {
   const vh = window.innerHeight, vw = window.innerWidth;
-  const cw = Math.min(vw, Math.round(vh * 0.6));
-  PR = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = vw; // the whole window: a phone shows the face, a laptop shows more mountain around it
+  PR = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2.4e6 / (vw * vh))); // keep the picture quick to paint on big screens
   W = Math.round(cw * PR); H = Math.round(vh * PR);
   canvas.width = W; canvas.height = H;
   canvas.style.width = cw + 'px'; canvas.style.height = vh + 'px';
@@ -52,7 +52,7 @@ function resize() {
   strokeCv = document.createElement('canvas'); strokeCv.width = W; strokeCv.height = H;
   strokeCtx = strokeCv.getContext('2d');
   flakes = [];
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0, nf = Math.round(150 * Math.max(1, W / H / 0.6)); i < nf; i++) {
     const depth = Math.random();
     flakes.push({
       x: Math.random() * W, y: Math.random() * H,
